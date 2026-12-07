@@ -420,17 +420,65 @@
 }
 
 @keyframes onze-core-glow {
-  0%, 100% { opacity: 0.45; r: 110; }
-  50% { opacity: 0.7; r: 130; }
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.72; }
+}
+
+@keyframes onze-deco-blink {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.75; }
+}
+
+@keyframes onze-beam-x {
+  0% { transform: translateX(-100%); opacity: 0; }
+  15% { opacity: 0.85; }
+  85% { opacity: 0.85; }
+  100% { transform: translateX(220%); opacity: 0; }
+}
+
+@keyframes onze-signal-dash {
+  from { stroke-dashoffset: 48; }
+  to { stroke-dashoffset: 0; }
+}
+
+.beam-x {
+  animation: onze-beam-x 6.5s var(--ease-out-soft) infinite;
+}
+
+.signal-dash {
+  stroke-dasharray: 5 11;
+  animation: onze-signal-dash 2.2s linear infinite;
+}
+
+/* Spotlight interativo (21st.dev style) sem re-render */
+.spotlight-surface .spotlight-glow {
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--spot-x, 50%) var(--spot-y, 0%),
+    var(--spot-color, rgba(168, 85, 247, 0.14)),
+    transparent 65%
+  );
+  transition: opacity 280ms var(--ease-out-soft);
+}
+
+.spotlight-surface:hover .spotlight-glow,
+.spotlight-surface[data-active="true"] .spotlight-glow {
+  opacity: 1;
+}
+
+/* Barra de métrica — cresce quando a seção fica visível */
+.metric-bar {
+  width: 0;
+  animation: onze-metric-grow 1.4s var(--ease-out-soft) forwards;
+}
+
+.reveal[data-visible="false"] .metric-bar {
+  animation-play-state: paused;
 }
 
 @keyframes onze-metric-grow {
   from { width: 0; }
   to { width: 100%; }
-}
-
-.reveal[data-visible="false"] .metric-bar {
-  animation-play-state: paused;
 }
 
 /* Ciclo de aquisição — positioning */
@@ -468,6 +516,7 @@
   .anim-node,
   .network-trace,
   .field-path,
+  .field-path.active-path,
   .node-dot,
   .node-halo,
   .node-halo-bg,
@@ -477,10 +526,9 @@
   .deco-point,
   .journey-path,
   .journey-orbit,
-  .journey-dot {
-    animation: none;
-  }
-
+  .journey-dot,
+  .beam-x,
+  .signal-dash,
   .logo-mark .logo-orbit,
   .logo-mark .logo-core,
   .logo-mark .logo-shine {

@@ -1,29 +1,66 @@
+"use client";
+
+import { useState } from "react";
 import { Reveal } from "@/components/reveal";
+import { SpotlightCard } from "@/components/spotlight-card";
+
+type Mode = "sem-direcao" | "com-onze";
 
 const pains = [
   {
+    id: "verba",
     title: "Verba sem retorno claro",
-    text: "O anúncio roda, o extrato chega, mas ninguém sabe dizer o que aquele investimento trouxe em vendas ou em conversas.",
+    symptom:
+      "O anúncio roda, o extrato chega, mas ninguém sabe dizer o que aquele investimento trouxe em vendas ou em conversas.",
+    onzeShift:
+      "Cada campanha nasce vinculada a um evento real de negócio e rastreada da origem do clique até a conversa comercial.",
+    signal: "Extrato sobe, previsibilidade não acompanha",
+    outcome: "Clareza sobre quanto custa cada oportunidade real",
   },
   {
+    id: "estrategia",
     title: "Campanha sem estratégia comercial",
-    text: "O objetivo da campanha não conversa com a meta do negócio. Resultado: volume de cliques sem efeito na operação.",
+    symptom:
+      "O objetivo da campanha não conversa com a meta do negócio. Resultado: volume de cliques sem efeito na operação.",
+    onzeShift:
+      "Alinhamos oferta, margem e perfil de cliente antes de escolher canal, criativo e objetivo de leilão.",
+    signal: "Muitos cliques, poucos contatos qualificados",
+    outcome: "Mídia desenhada para responder à meta de venda",
   },
   {
+    id: "oportunidades",
     title: "Oportunidades invisíveis",
-    text: "Público, oferta e canal que poderiam performar melhor nunca foram testados — porque não há leitura para enxergar isso.",
+    symptom:
+      "Público, oferta e canal que poderiam performar melhor nunca foram testados — porque não há leitura para enxergar isso.",
+    onzeShift:
+      "Rodamos calendário estruturado de hipóteses para descobrir onde há demanda reprimida e margem para escalar.",
+    signal: "Conta estagnada repetindo o mesmo anúncio",
+    outcome: "Descoberta contínua de novas alavancas de aquisição",
   },
   {
+    id: "acompanhamento",
     title: "Acompanhamento distante",
-    text: "Relatório mensal chega tarde demais. Quando o dado aparece, o orçamento já foi consumido no que não funcionava.",
+    symptom:
+      "Relatório mensal chega tarde demais. Quando o dado aparece, o orçamento já foi consumido no que não funcionava.",
+    onzeShift:
+      "Rotina frequente de leitura e intervenção: cortamos desperdício cedo e ajustamos rota enquanto ainda há verba.",
+    signal: "Decisões tomadas 30 dias depois do problema",
+    outcome: "Ajuste contínuo orientado por sinais semanais",
   },
 ];
 
 export function Positioning() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [mode, setMode] = useState<Mode>("com-onze");
+
+  const current = pains[activeIndex] ?? pains[0]!;
+  const isOnze = mode === "com-onze";
+
   return (
     <section id="posicionamento" className="relative py-20 md:py-28" aria-labelledby="positioning-title">
       <div className="shell">
-        <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+        <div className="grid gap-12 lg:grid-cols-[0.88fr_1.12fr] lg:gap-16">
+          {/* Sticky editorial column + live comparator */}
           <Reveal>
             <div className="lg:sticky lg:top-28">
               <p className="eyebrow">O problema real</p>
@@ -34,119 +71,156 @@ export function Positioning() {
                 Anúncio não é
                 <span className="text-muted"> estratégia.</span>
               </h2>
-              <p className="mt-6 max-w-md text-[0.9375rem] leading-relaxed text-muted">
+              <p className="mt-5 max-w-md text-[0.9375rem] leading-relaxed text-muted">
                 A maioria das contas não perde dinheiro por falta de plataforma ou de
                 criativo. Perde por falta de direção: oferta desalinhada, público
                 errado, decisão tomada no impulso.
               </p>
 
-              <div className="mt-9 rounded-xl border border-line bg-surface/60 p-5">
-                <p className="text-[0.6875rem] tracking-[0.14em] text-muted-dim uppercase">
-                  O que muda com a ONZE
-                </p>
-                <p className="mt-2 font-display text-lg leading-snug font-medium tracking-[-0.02em] text-fg">
-                  De operador de anúncios para parceiro de aquisição.
-                </p>
-                <p className="mt-3 text-[0.8125rem] leading-relaxed text-muted">
-                  A mídia passa a responder a uma pergunta comercial: qual é a
-                  próxima decisão que aumenta a chance de venda?
-                </p>
-              </div>
+              {/* Interactive mode toggle */}
+              <div className="mt-8">
+                <div
+                  role="tablist"
+                  aria-label="Comparar operação no escuro com método ONZE"
+                  className="inline-flex rounded-full border border-line bg-ink-raised p-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!isOnze}
+                    onClick={() => setMode("sem-direcao")}
+                    className={`cursor-pointer rounded-full px-3.5 py-2 text-xs font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${
+                      !isOnze ? "bg-surface-2 text-fg" : "text-muted hover:text-fg"
+                    }`}
+                  >
+                    Operação no escuro
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isOnze}
+                    onClick={() => setMode("com-onze")}
+                    className={`cursor-pointer rounded-full px-3.5 py-2 text-xs font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${
+                      isOnze
+                        ? "bg-brand text-white shadow-[0_8px_20px_-8px_rgba(124,58,237,0.85)]"
+                        : "text-muted hover:text-fg"
+                    }`}
+                  >
+                    Com método ONZE
+                  </button>
+                </div>
 
-              {/* Ciclo de aquisição — visual decorativo */}
-              <div aria-hidden="true" className="mt-8 hidden lg:block">
-                <svg viewBox="0 0 240 240" className="w-full max-w-[240px]" role="presentation">
-                  <defs>
-                    <radialGradient id="journey-glow" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#a855f7" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
-                    </radialGradient>
-                    <linearGradient id="journey-core" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#a855f7" />
-                      <stop offset="100%" stopColor="#5b21b6" />
-                    </linearGradient>
-                  </defs>
+                {/* Live Diagnostic Preview Card */}
+                <SpotlightCard
+                  active={isOnze}
+                  className="mt-4 p-5 sm:p-6"
+                  spotlightColor={isOnze ? "rgba(168, 85, 247, 0.16)" : "rgba(255, 255, 255, 0.06)"}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-[0.625rem] tracking-[0.14em] text-muted-dim uppercase">
+                      {isOnze ? "O que muda com a ONZE" : "Sintoma recorrente"} · 0{activeIndex + 1}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-mono text-[0.625rem] uppercase ${
+                        isOnze
+                          ? "border border-brand/35 bg-brand/15 text-brand-light"
+                          : "border border-line bg-ink/80 text-muted"
+                      }`}
+                    >
+                      {isOnze ? "Direção ativa" : "Sem critério"}
+                    </span>
+                  </div>
 
-                  <circle cx="120" cy="120" r="104" fill="url(#journey-glow)" />
-                  <circle
-                    cx="120"
-                    cy="120"
-                    r="88"
-                    fill="none"
-                    stroke="#a855f7"
-                    strokeWidth="1"
-                    strokeDasharray="4 9"
-                    opacity="0.35"
-                    className="journey-path"
-                  />
-                  <ellipse
-                    cx="120"
-                    cy="120"
-                    rx="88"
-                    ry="30"
-                    fill="none"
-                    stroke="#c4a2fb"
-                    strokeWidth="0.8"
-                    strokeDasharray="3 7"
-                    opacity="0.4"
-                    className="journey-orbit"
-                  />
+                  <p className="mt-3 font-display text-lg leading-snug font-medium tracking-[-0.02em] text-fg">
+                    {isOnze
+                      ? "De operador de anúncios para parceiro de aquisição."
+                      : current.title}
+                  </p>
 
-                  <circle cx="120" cy="120" r="22" fill="#a855f7" opacity="0.12" />
-                  <rect
-                    x="108"
-                    y="104"
-                    width="24"
-                    height="33"
-                    rx="12"
-                    fill="url(#journey-core)"
-                  />
-                  <rect x="115" y="109" width="10" height="23" rx="5" fill="#08080b" />
-                  <circle cx="120" cy="120.5" r="3" fill="#a855f7" />
+                  <p className="mt-2.5 text-[0.8125rem] leading-relaxed text-muted">
+                    {isOnze ? current.onzeShift : current.symptom}
+                  </p>
 
-                  <circle cx="120" cy="32" r="7" fill="#a855f7" opacity="0.85" className="journey-dot" />
-                  <circle cx="208" cy="120" r="7" fill="#6366f1" opacity="0.85" className="journey-dot" />
-                  <circle cx="120" cy="208" r="7" fill="#06b6d4" opacity="0.85" className="journey-dot" />
-                  <circle cx="32" cy="120" r="7" fill="#f59e0b" opacity="0.85" className="journey-dot" />
-
-                  <text x="120" y="20" textAnchor="middle" fill="#a855f7" fontSize="8.5" opacity="0.75">
-                    Orçamento
-                  </text>
-                  <text x="214" y="123" textAnchor="start" fill="#6366f1" fontSize="8.5" opacity="0.75">
-                    Canal
-                  </text>
-                  <text x="120" y="226" textAnchor="middle" fill="#06b6d4" fontSize="8.5" opacity="0.75">
-                    Dados
-                  </text>
-                  <text x="26" y="123" textAnchor="end" fill="#f59e0b" fontSize="8.5" opacity="0.75">
-                    Decisão
-                  </text>
-                </svg>
+                  <div className="mt-4 flex items-center gap-2.5 border-t border-line pt-3.5 text-[0.75rem]">
+                    <span
+                      aria-hidden="true"
+                      className={`size-1.5 shrink-0 rounded-full ${
+                        isOnze ? "bg-brand-light" : "bg-muted-dim"
+                      }`}
+                    />
+                    <span className={isOnze ? "text-brand-light" : "text-muted"}>
+                      {isOnze ? current.outcome : current.signal}
+                    </span>
+                  </div>
+                </SpotlightCard>
               </div>
             </div>
           </Reveal>
 
-          <ul className="divide-y divide-line border-t border-line">
-            {pains.map((pain, index) => (
-              <li key={pain.title}>
-                <Reveal delay={index * 70}>
-                  <div className="group grid gap-3 py-7 sm:grid-cols-[3rem_1fr] sm:gap-6">
-                    <span className="font-mono text-xs text-muted-dim transition-colors group-hover:text-brand-light">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-fg">
-                        {pain.title}
-                      </h3>
-                      <p className="mt-2 max-w-xl text-[0.875rem] leading-relaxed text-muted">
-                        {pain.text}
-                      </p>
+          {/* Interactive Diagnostic Cards List */}
+          <div className="space-y-3">
+            {pains.map((pain, index) => {
+              const selected = index === activeIndex;
+              return (
+                <Reveal key={pain.id} delay={index * 60}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveIndex(index)}
+                    aria-pressed={selected}
+                    className={`group w-full cursor-pointer rounded-2xl border p-5 text-left transition-[border-color,background-color] duration-250 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright sm:p-6 ${
+                      selected
+                        ? "border-brand/45 bg-surface shadow-[0_20px_50px_-34px_rgba(124,58,237,0.65)]"
+                        : "border-line bg-surface/40 hover:border-line-strong hover:bg-surface/75"
+                    }`}
+                  >
+                    <div className="flex items-start gap-4 sm:gap-5">
+                      <span
+                        className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border font-mono text-xs transition-colors ${
+                          selected
+                            ? "border-brand/40 bg-brand/15 text-brand-light"
+                            : "border-line bg-ink/70 text-muted-dim group-hover:text-fg"
+                        }`}
+                      >
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-3">
+                          <h3 className="font-display text-base font-medium tracking-[-0.02em] text-fg sm:text-lg">
+                            {pain.title}
+                          </h3>
+                          <span
+                            className={`hidden font-mono text-[0.625rem] tracking-[0.12em] uppercase sm:inline ${
+                              selected ? "text-brand-light" : "text-muted-dim"
+                            }`}
+                          >
+                            {selected ? "Selecionado" : "Inspecionar"}
+                          </span>
+                        </div>
+
+                        <p className="mt-2 text-[0.875rem] leading-relaxed text-muted">
+                          {pain.symptom}
+                        </p>
+
+                        <div
+                          className={`mt-3.5 rounded-xl border px-3.5 py-2.5 text-[0.8125rem] leading-relaxed transition-colors ${
+                            selected
+                              ? "border-brand/30 bg-brand/[0.08] text-fg/90"
+                              : "border-line/70 bg-ink/45 text-muted"
+                          }`}
+                        >
+                          <span className="font-mono text-[0.625rem] tracking-[0.12em] text-brand-light uppercase">
+                            Resposta ONZE:{" "}
+                          </span>
+                          {pain.onzeShift}
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  </button>
                 </Reveal>
-              </li>
-            ))}
-          </ul>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

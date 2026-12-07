@@ -1,357 +1,528 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
+import { SpotlightCard } from "@/components/spotlight-card";
 
-/* ── 6 nós do ciclo de aquisição ── */
-type NodeData = {
-  id: number;
-  cx: number;
-  cy: number;
+type ScenarioId = "b2b" | "escala" | "reestruturacao";
+
+type StageId = "verba" | "google" | "meta" | "leilao" | "dados" | "oportunidade";
+
+type StageNode = {
+  id: StageId;
+  shortLabel: string;
   label: string;
-  category: "estratégia" | "canal" | "métrica" | "técnica";
+  layer: "Entrada" | "Canal" | "Otimização" | "Saída";
+  x: number;
+  y: number;
   detail: string;
-  onze: string;
+  onzeAction: string;
+  signals: string[];
 };
 
-const NODES: NodeData[] = [
+type Scenario = {
+  id: ScenarioId;
+  label: string;
+  tagline: string;
+  defaultStage: StageId;
+  activeStages: StageId[];
+  activePaths: string[];
+  allocation: { label: string; share: number }[];
+  objective: string;
+};
+
+const STAGES: StageNode[] = [
   {
-    id: 0,
-    cx: 450, cy: 135,
-    label: "Orçamento",
-    category: "estratégia",
-    detail: "A verba é alocada por canal, campanha e período. Cada plataforma tem dinâmica própria de custo e alcance.",
-    onze: "Mapeamos onde seu investimento tem mais retorno e ajustamos a distribuição.",
+    id: "verba",
+    shortLabel: "Orçamento",
+    label: "Alocação de Orçamento",
+    layer: "Entrada",
+    x: 92,
+    y: 170,
+    detail:
+      "A verba é distribuída por objetivo comercial, canal e maturidade do funil — nunca espalhada sem critério.",
+    onzeAction:
+      "Definimos teto de teste, reserva de escala e critérios objetivos antes de publicar a primeira campanha.",
+    signals: ["Meta de aquisição", "Capacidade comercial", "Teto de teste"],
   },
   {
-    id: 1,
-    cx: 640, cy: 225,
-    label: "Google Ads",
-    category: "canal",
-    detail: "Search, Display, Shopping e YouTube. Leilão em tempo real determina o custo por clique ou mil impressões.",
-    onze: "Estrutura de campanhas, correspondência de palavras-chave e estratégia de lance.",
+    id: "google",
+    shortLabel: "Google Ads",
+    label: "Google Ads · Demanda ativa",
+    layer: "Canal",
+    x: 256,
+    y: 88,
+    detail:
+      "Captura quem já está procurando pela solução em Search, Shopping e YouTube com leitura de intenção real.",
+    onzeAction:
+      "Estruturamos correspondência de termos, negativação contínua e lances orientados à qualidade do contato.",
+    signals: ["Intenção de busca", "Share de impressão", "Termos qualificados"],
   },
   {
-    id: 2,
-    cx: 700, cy: 400,
-    label: "Meta Ads",
-    category: "canal",
-    detail: "Facebook e Instagram. Segmentação por interesse, comportamento e público similar.",
-    onze: "Criação de audiences, posicionamento de formato e otimização de frequência.",
+    id: "meta",
+    shortLabel: "Meta Ads",
+    label: "Meta Ads · Geração de demanda",
+    layer: "Canal",
+    x: 256,
+    y: 252,
+    detail:
+      "Alcança decisores e públicos qualificados em Instagram e Facebook com testes estruturados de oferta e criativo.",
+    onzeAction:
+      "Organizamos criativos por hipótese, controle de frequência e públicos que conversam com o perfil ideal.",
+    signals: ["Retenção criativa", "Frequência saudável", "Custo por conversa"],
   },
   {
-    id: 3,
-    cx: 640, cy: 575,
-    label: "Lance",
-    category: "técnica",
-    detail: "CPC máximo, CPA alvo, ROAS mínimo — a forma como você compete no leilão determina quantas oportunidades recebe.",
-    onze: "Estratégias Smart Bid e ajustes manuais conforme performance.",
+    id: "leilao",
+    shortLabel: "Leilão & Criativo",
+    label: "Estratégia de Leilão & Criativo",
+    layer: "Otimização",
+    x: 564,
+    y: 88,
+    detail:
+      "Lances, segmentação e mensagens competem em leilão em tempo real. Pequenos desvios drenam verba rápido.",
+    onzeAction:
+      "Ajustamos lances, pausamos combinações improdutivas e escalamos apenas o que sustenta margem.",
+    signals: ["CPA / CPL alvo", "Fadiga de anúncio", "Eficiência de leilão"],
   },
   {
-    id: 4,
-    cx: 260, cy: 575,
-    label: "Impressões",
-    category: "métrica",
-    detail: "Quantas vezes seu anúncio foi exibido. Volume de alcance depende da concorrência, segmentação e lance.",
-    onze: "Monitoramos taxa de share de impressão e custo por mil para corrigir desperdício.",
+    id: "dados",
+    shortLabel: "Dados & Rastreio",
+    label: "Rastreamento & Leitura de Dados",
+    layer: "Otimização",
+    x: 564,
+    y: 252,
+    detail:
+      "Sem rastreamento limpo entre clique, página e atendimento, a conta otimiza no escuro para métricas rasas.",
+    onzeAction:
+      "Auditamos eventos, origem dos contatos e gargalos da página para retroalimentar o algoritmo com sinal real.",
+    signals: ["Eventos validados", "Atribuição por origem", "Taxa de conversão"],
   },
   {
-    id: 5,
-    cx: 200, cy: 400,
-    label: "Cliques",
-    category: "métrica",
-    detail: "Interações com o anúncio que levam ao site. Cada clique tem um custo e uma intenção por trás.",
-    onze: "Otimizamos criativo, pública-alvo e página de destino para reduzir CPL.",
+    id: "oportunidade",
+    shortLabel: "Oportunidade",
+    label: "Oportunidade Real de Negócio",
+    layer: "Saída",
+    x: 728,
+    y: 170,
+    detail:
+      "O objetivo final não é clique barato: é demanda qualificada chegando no comercial com contexto e previsibilidade.",
+    onzeAction:
+      "Fechamos o ciclo com o time de vendas para saber quais campanhas geram conversa real e fechar mais negócios.",
+    signals: ["Lead qualificado", "Avanço comercial", "Ciclo contínuo"],
   },
 ];
 
-const LOGO = { cx: 450, cy: 400 };
+const CORE = { x: 410, y: 170 };
 
-const CATEGORY_COLOR: Record<NodeData["category"], string> = {
-  estratégia: "#a855f7",
-  canal: "#6366f1",
-  métrica: "#06b6d4",
-  técnica: "#f59e0b",
-};
-
-/* ── Partículas que percorrem os caminhos ── */
-type PathSegment = {
-  id: string;
-  d: string;
-  duration: number;
-  delay: number;
-};
-
-const PATHS: PathSegment[] = [
-  // orçamento ↔ google
-  { id: "p01", d: "M 450 285 C 510 220 580 200 640 225", duration: 2.2, delay: 0.0 },
-  // orçamento ↔ cliques
-  { id: "p05", d: "M 450 400 L 200 400", duration: 1.8, delay: 0.5 },
-  // google ↔ meta
-  { id: "p12", d: "M 640 260 C 670 320 680 360 700 400", duration: 2.5, delay: 0.8 },
-  // google ↔ logo
-  { id: "p1l", d: "M 640 265 Q 550 330 450 365", duration: 1.6, delay: 0.3 },
-  // meta ↔ lance
-  { id: "p23", d: "M 680 440 Q 660 510 640 545", duration: 2.0, delay: 1.1 },
-  // meta ↔ logo
-  { id: "p2l", d: "M 665 390 Q 560 390 490 390", duration: 1.5, delay: 0.6 },
-  // lance ↔ logo
-  { id: "p3l", d: "M 600 540 Q 520 490 460 430", duration: 2.3, delay: 1.4 },
-  // lance ↔ impressões
-  { id: "p34", d: "M 640 575 L 260 575", duration: 1.7, delay: 0.9 },
-  // impressões ↔ cliques
-  { id: "p45", d: "M 290 575 Q 230 575 200 540", duration: 2.1, delay: 1.7 },
-  // impressões ↔ logo
-  { id: "p4l", d: "M 300 540 Q 360 480 430 430", duration: 1.9, delay: 0.4 },
-  // cliques ↔ logo
-  { id: "p5l", d: "M 235 390 Q 330 390 410 390", duration: 1.4, delay: 0.7 },
-  // orçamento ↔ logo
-  { id: "p0l", d: "M 450 175 Q 450 280 450 340", duration: 1.3, delay: 0.2 },
+const PATHS: { id: string; from: StageId | "core"; to: StageId | "core"; d: string; dur: number; delay: number }[] = [
+  { id: "verba-google", from: "verba", to: "google", d: "M 132 152 C 174 128 194 98 216 92", dur: 2.3, delay: 0.0 },
+  { id: "verba-meta", from: "verba", to: "meta", d: "M 132 188 C 174 212 194 242 216 248", dur: 2.5, delay: 0.4 },
+  { id: "google-core", from: "google", to: "core", d: "M 296 96 C 340 108 360 138 378 156", dur: 1.9, delay: 0.2 },
+  { id: "meta-core", from: "meta", to: "core", d: "M 296 244 C 340 232 360 202 378 184", dur: 2.0, delay: 0.6 },
+  { id: "core-leilao", from: "core", to: "leilao", d: "M 442 156 C 466 136 486 108 524 96", dur: 1.8, delay: 0.3 },
+  { id: "core-dados", from: "core", to: "dados", d: "M 442 184 C 466 204 486 232 524 244", dur: 2.1, delay: 0.8 },
+  { id: "leilao-oportunidade", from: "leilao", to: "oportunidade", d: "M 604 92 C 636 102 656 130 688 152", dur: 2.2, delay: 0.5 },
+  { id: "dados-oportunidade", from: "dados", to: "oportunidade", d: "M 604 248 C 636 238 656 210 688 188", dur: 2.4, delay: 1.0 },
 ];
 
-/* ── Campos de pontos decorativos ── */
-const DECO_POINTS = Array.from({ length: 40 }, (_, i) => {
-  const seed = i * 17 + 7;
-  const x = ((seed * 7) % 880) + 20;
-  const y = ((seed * 13) % 640) + 20;
-  const r = (seed % 3 === 0) ? 1.4 : (seed % 2 === 0) ? 0.8 : 0.5;
-  const opacity = ((seed % 11) + 3) / 14;
-  return { x, y, r, opacity };
-});
+const SCENARIOS: Scenario[] = [
+  {
+    id: "b2b",
+    label: "Captação B2B",
+    tagline: "Alta intenção + qualificação comercial",
+    defaultStage: "google",
+    activeStages: ["verba", "google", "dados", "oportunidade"],
+    activePaths: ["verba-google", "google-core", "core-dados", "dados-oportunidade"],
+    allocation: [
+      { label: "Captura de intenção (Search)", share: 55 },
+      { label: "Remarketing & autoridade (Meta)", share: 25 },
+      { label: "Testes de página e oferta", share: 20 },
+    ],
+    objective:
+      "Priorizar buscas de fundo de funil, rastrear a origem de cada reunião e filtrar curiosos antes do comercial.",
+  },
+  {
+    id: "escala",
+    label: "Escala Full-Funnel",
+    tagline: "Crescimento previsível em dois canais",
+    defaultStage: "meta",
+    activeStages: ["verba", "google", "meta", "leilao", "oportunidade"],
+    activePaths: [
+      "verba-google",
+      "verba-meta",
+      "google-core",
+      "meta-core",
+      "core-leilao",
+      "leilao-oportunidade",
+    ],
+    allocation: [
+      { label: "Geração de demanda (Meta)", share: 45 },
+      { label: "Captura de demanda (Google)", share: 35 },
+      { label: "Rotina de criativos e lances", share: 20 },
+    ],
+    objective:
+      "Combinar descoberta com captura de demanda, controlando frequência e escalando somente conjuntos validados.",
+  },
+  {
+    id: "reestruturacao",
+    label: "Reestruturação",
+    tagline: "Corte de desperdício + dados limpos",
+    defaultStage: "dados",
+    activeStages: ["verba", "leilao", "dados", "oportunidade"],
+    activePaths: ["verba-google", "verba-meta", "core-leilao", "core-dados", "dados-oportunidade"],
+    allocation: [
+      { label: "Auditoria e rastreamento", share: 40 },
+      { label: "Saneamento de campanhas", share: 35 },
+      { label: "Otimização de conversão", share: 25 },
+    ],
+    objective:
+      "Estancar verba drenada por segmentação ampla, corrigir eventos de conversão e reconstruir a conta com método.",
+  },
+];
 
 export function AcquisitionField() {
-  const [focused, setFocused] = useState<number | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [scenarioId, setScenarioId] = useState<ScenarioId>("b2b");
+  const [selectedStageId, setSelectedStageId] = useState<StageId>("google");
+  const [interacted, setInteracted] = useState(false);
 
-  const activeNode = selected ?? focused;
+  const scenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0]!;
+  const stage = STAGES.find((s) => s.id === selectedStageId) ?? STAGES[1]!;
 
-  const handleFocus = useCallback((id: number) => setFocused(id), []);
-  const handleBlur = useCallback(() => setFocused(null), []);
-  const handleSelect = useCallback((id: number) => setSelected((v) => (v === id ? null : id)), []);
+  function handleSelectScenario(next: Scenario) {
+    setInteracted(true);
+    setScenarioId(next.id);
+    setSelectedStageId(next.defaultStage);
+  }
 
   return (
-    <div className="w-full">
-      <svg
-        viewBox="110 70 700 570"
-        preserveAspectRatio="xMidYMid meet"
-        className="w-full max-w-full overflow-visible"
-        aria-label="Constelacao interativa do ciclo de aquisicao de trafego pago"
-        role="group"
-      >
-        <defs>
-          <linearGradient id="onze-mark" x1="8" y1="0" x2="56" y2="88" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#A855F7" />
-            <stop offset="55%" stopColor="#8B2FE0" />
-            <stop offset="100%" stopColor="#5B21B6" />
-          </linearGradient>
-          <radialGradient id="core-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#a855f7" stopOpacity="0.25" />
-            <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="node-glow-strategia" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#a855f7" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="node-glow-canal" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#6366f1" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="node-glow-métrica" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#06b6d4" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="node-glow-técnica" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-          </radialGradient>
-          <filter id="glow-filter" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="4" result="blur" />
-            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-          <filter id="soft-glow" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="2.5" result="blur" />
-            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-        </defs>
+    <SpotlightCard
+      className="border-line-strong/70 bg-ink-raised/90 shadow-[0_32px_90px_-36px_rgba(124,58,237,0.38)] backdrop-blur-md"
+      spotlightColor="rgba(168, 85, 247, 0.13)"
+    >
+      {/* Top command bar */}
+      <div className="flex flex-col gap-3 border-b border-line px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <span className="relative flex size-2" aria-hidden="true">
+            <span className="anim-pulse absolute inline-flex h-full w-full rounded-full bg-brand-bright opacity-75" />
+            <span className="relative inline-flex size-2 rounded-full bg-brand-light" />
+          </span>
+          <span className="font-mono text-[0.6875rem] tracking-[0.12em] text-muted uppercase">
+            Arquitetura de Aquisição
+          </span>
+          <span className="hidden text-xs text-muted-dim md:inline">
+            · {scenario.tagline}
+          </span>
+        </div>
 
-        {/* ── Campos de pontos decorativos ── */}
-        {DECO_POINTS.map((pt, i) => (
-          <circle
-            key={i}
-            cx={pt.x}
-            cy={pt.y}
-            r={pt.r}
-            fill="#a855f7"
-            opacity={pt.opacity}
-            className="deco-point"
-          />
-        ))}
-
-        {/* ── Brilho central ── */}
-        <circle cx={LOGO.cx} cy={LOGO.cy} r={120} fill="url(#core-glow)" className="core-glow" />
-
-        {/* ── Caminhos curvos ── */}
-        {PATHS.map((p) => {
-          const isActive = activeNode !== null && (
-            p.id.startsWith(`p${activeNode}`) || p.id.endsWith(`${activeNode}l`)
-          );
-          return (
-            <path
-              key={p.id}
-              d={p.d}
-              fill="none"
-              stroke={isActive ? "#c4a2fb" : "#c4a2fb"}
-              strokeWidth={isActive ? 1.5 : 0.8}
-              strokeDasharray={isActive ? "none" : "4 10"}
-              opacity={isActive ? 0.7 : 0.25}
-              className={`field-path${isActive ? " active-path" : ""}`}
-            />
-          );
-        })}
-
-        {/* ── Partículas que percorrem os caminhos ── */}
-        {PATHS.map((p) => (
-          <circle key={`particle-${p.id}`} r={2.5} fill="#c4a2fb" opacity={0.9} filter="url(#glow-filter)">
-            <animateMotion dur={`${p.duration}s`} repeatCount="indefinite" begin={`${p.delay}s`} calcMode="linear">
-              <mpath href={`#path-${p.id}`} />
-            </animateMotion>
-          </circle>
-        ))}
-        {/* Rotas nomeadas para mpath */}
-        {PATHS.map((p) => (
-          <path key={p.id} id={`path-${p.id}`} d={p.d} fill="none" stroke="none" />
-        ))}
-
-        {/* ── Nó central: logo ONZE ── */}
-        <g transform={`translate(${LOGO.cx}, ${LOGO.cy})`} className="logo-node">
-          {/* halo externo */}
-          <circle r={55} fill="url(#core-glow)" className="core-glow" opacity={0.5} />
-          {/* anel orbital externo */}
-          <ellipse
-            rx={52} ry={18}
-            fill="none" stroke="#c4a2fb" strokeWidth={0.8}
-            strokeDasharray="3 8" opacity={0.35}
-            className="orbital-ring"
-          />
-          {/* anel orbital interno */}
-          <ellipse
-            rx={38} ry={14}
-            fill="none" stroke="#a855f7" strokeWidth={0.6}
-            strokeDasharray="2 10" opacity={0.2}
-            className="orbital-ring-2"
-          />
-          {/* logo */}
-          <g transform="scale(0.65) translate(-32,-44)">
-            <rect width={64} height={88} rx={32} fill="url(#onze-mark)" />
-            <rect x={18} y={13} width={28} height={62} rx={14} fill="#08080b" />
-            <circle cx={32} cy={44} r={7} fill="#a855f7" />
-          </g>
-        </g>
-
-        {/* ── Nós orbitais ── */}
-        {NODES.map((n) => {
-          const color = CATEGORY_COLOR[n.category];
-          const isFocused = focused === n.id;
-          const isActive = activeNode === n.id;
-          const r = isActive ? 22 : (isFocused ? 20 : 18);
-          const glowId = `node-glow-${n.category}`;
-
-          return (
-            <g
-              key={n.id}
-              tabIndex={0}
-              role="button"
-              aria-label={`${n.label}: ${n.detail}`}
-              onMouseEnter={() => handleFocus(n.id)}
-              onMouseLeave={() => handleBlur()}
-              onFocus={() => handleFocus(n.id)}
-              onBlur={() => handleBlur()}
-              onClick={() => handleSelect(n.id)}
-              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleSelect(n.id)}
-              style={{ cursor: "pointer", outline: "none" }}
-            >
-              {/* halo de fundo */}
-              <circle
-                cx={n.cx} cy={n.cy} r={isActive ? 55 : 40}
-                fill={`url(#${glowId})`}
-                className="node-halo-bg"
-                style={{ transition: "r 0.3s ease-out, opacity 0.3s" }}
-              />
-              {/* núcleo do nó */}
-              <circle
-                cx={n.cx} cy={n.cy}
-                r={r}
-                fill={isActive ? color : `${color}cc`}
-                stroke={isActive ? "#c4a2fb" : `${color}88`}
-                strokeWidth={isActive ? 1.5 : 0.8}
-                className="node-circle"
-                style={{ transition: "r 0.25s, fill 0.25s, stroke 0.25s" }}
-                filter={isActive ? "url(#glow-filter)" : undefined}
-              />
-              {/* brilho interno */}
-              {isActive && (
-                <circle cx={n.cx} cy={n.cy} r={r * 0.5} fill="#fff" opacity={0.5} />
-              )}
-              {/* label */}
-              <text
-                x={n.cx}
-                y={n.cy + r + 14}
-                textAnchor="middle"
-                fill={isActive ? "#c4a2fb" : "#8f8f99"}
-                fontSize={isActive ? 9.5 : 8}
-                fontFamily="inherit"
-                className="node-label"
-                style={{ transition: "fill 0.25s, font-size 0.25s" }}
+        {/* Scenario switcher (21st.dev segmented control) */}
+        <div
+          role="tablist"
+          aria-label="Cenários de operação ONZE"
+          className="inline-flex flex-wrap gap-1 rounded-full border border-line bg-ink/80 p-1"
+        >
+          {SCENARIOS.map((item) => {
+            const isCurrent = item.id === scenario.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={isCurrent}
+                onClick={() => handleSelectScenario(item)}
+                className={`cursor-pointer rounded-full px-3 py-1.5 text-[0.75rem] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${
+                  isCurrent
+                    ? "bg-brand text-white shadow-[0_8px_22px_-8px_rgba(124,58,237,0.9)]"
+                    : "text-muted hover:text-fg"
+                }`}
               >
-                {n.label}
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Interactive split canvas */}
+      <div className="grid lg:grid-cols-[1.32fr_0.68fr]">
+        {/* Left: Live Architecture SVG */}
+        <div className="relative overflow-hidden border-b border-line p-4 sm:p-6 lg:border-r lg:border-b-0">
+          <div
+            aria-hidden="true"
+            className="onze-grid pointer-events-none absolute inset-0 opacity-35 [mask-image:radial-gradient(ellipse_75%_75%_at_50%_50%,#000_25%,transparent_85%)]"
+          />
+
+          <svg
+            viewBox="0 0 820 340"
+            preserveAspectRatio="xMidYMid meet"
+            className="relative z-10 h-auto w-full overflow-visible"
+            aria-label="Diagrama interativo da arquitetura de aquisição da ONZE"
+            role="group"
+          >
+            <defs>
+              <linearGradient id="onze-hero-mark" x1="8" y1="0" x2="56" y2="88" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#c4a2fb" />
+                <stop offset="50%" stopColor="#9333ea" />
+                <stop offset="100%" stopColor="#5b21b6" />
+              </linearGradient>
+              <radialGradient id="hero-core-aura" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#a855f7" stopOpacity="0.32" />
+                <stop offset="65%" stopColor="#7c3aed" stopOpacity="0.08" />
+                <stop offset="100%" stopColor="#7c3aed" stopOpacity="0" />
+              </radialGradient>
+              <linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.25" />
+                <stop offset="50%" stopColor="#c4a2fb" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#a855f7" stopOpacity="0.4" />
+              </linearGradient>
+            </defs>
+
+            {/* Column labels */}
+            <g fill="#8f8f99" fontSize="10" letterSpacing="1.4" fontFamily="var(--font-mono)">
+              <text x="92" y="28" textAnchor="middle">ENTRADA</text>
+              <text x="256" y="28" textAnchor="middle">CANAIS</text>
+              <text x="410" y="28" textAnchor="middle">MÉTODO ONZE</text>
+              <text x="564" y="28" textAnchor="middle">OTIMIZAÇÃO</text>
+              <text x="728" y="28" textAnchor="middle">SAÍDA</text>
+            </g>
+
+            {/* Core Aura */}
+            <circle cx={CORE.x} cy={CORE.y} r="94" fill="url(#hero-core-aura)" className="core-glow" />
+
+            {/* Connection Paths */}
+            {PATHS.map((p) => {
+              const inScenario = scenario.activePaths.includes(p.id);
+              const touchesSelected = p.from === selectedStageId || p.to === selectedStageId;
+              const isHighlighted = inScenario || touchesSelected;
+              return (
+                <g key={p.id}>
+                  <path id={`hero-path-${p.id}`} d={p.d} fill="none" stroke="none" />
+                  <path
+                    d={p.d}
+                    fill="none"
+                    stroke={touchesSelected ? "url(#beam-grad)" : isHighlighted ? "#a855f7" : "rgba(255,255,255,0.12)"}
+                    strokeWidth={touchesSelected ? 2 : isHighlighted ? 1.35 : 1}
+                    opacity={touchesSelected ? 0.95 : isHighlighted ? 0.55 : 0.45}
+                    className={`field-path${interacted && touchesSelected ? " active-path" : ""}`}
+                  />
+                  {isHighlighted && (
+                    <circle r={touchesSelected ? 3 : 2.2} fill="#c4a2fb" opacity={0.95}>
+                      <animateMotion
+                        dur={`${p.dur}s`}
+                        repeatCount="indefinite"
+                        begin={`${p.delay}s`}
+                        calcMode="linear"
+                      >
+                        <mpath href={`#hero-path-${p.id}`} />
+                      </animateMotion>
+                    </circle>
+                  )}
+                </g>
+              );
+            })}
+
+            {/* Central ONZE Nucleus */}
+            <g transform={`translate(${CORE.x}, ${CORE.y})`}>
+              <ellipse
+                rx="58"
+                ry="22"
+                fill="none"
+                stroke="#c4a2fb"
+                strokeWidth="0.9"
+                strokeDasharray="3 8"
+                opacity="0.45"
+                className="orbital-ring"
+              />
+              <ellipse
+                rx="44"
+                ry="16"
+                fill="none"
+                stroke="#a855f7"
+                strokeWidth="0.7"
+                strokeDasharray="2 9"
+                opacity="0.3"
+                className="orbital-ring-2"
+              />
+              <circle r="34" fill="#101015" stroke="rgba(196,162,251,0.32)" strokeWidth="1.2" />
+              <g transform="scale(0.5) translate(-32, -44)">
+                <rect width="64" height="88" rx="32" fill="url(#onze-hero-mark)" />
+                <rect x="18" y="13" width="28" height="62" rx="14" fill="#08080b" />
+                <circle cx="32" cy="44" r="7" fill="#c4a2fb" />
+              </g>
+              <text
+                x="0"
+                y="54"
+                textAnchor="middle"
+                fill="#c4a2fb"
+                fontSize="10"
+                fontWeight="600"
+                letterSpacing="1.6"
+                fontFamily="var(--font-mono)"
+              >
+                ONZE
               </text>
             </g>
-          );
-        })}
-      </svg>
 
-      {/* ── Painel de detalhe do nó selecionado ── */}
-      {selected !== null && (() => {
-        const n = NODES.find((nd) => nd.id === selected)!;
-        const color = CATEGORY_COLOR[n.category];
-        return (
-          <div
-            className="mt-3 rounded-2xl border border-line bg-surface/70 p-4 backdrop-blur-sm transition-all duration-200"
-            role="region"
-            aria-live="polite"
-            aria-label={`Detalhes: ${n.label}`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span
-                  className="inline-block rounded-full px-2.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.1em]"
-                  style={{ backgroundColor: `${color}22`, color }}
+            {/* Interactive Stage Nodes */}
+            {STAGES.map((node) => {
+              const isSelected = node.id === selectedStageId;
+              const isInScenario = scenario.activeStages.includes(node.id);
+              const w = 114;
+              const h = 48;
+
+              return (
+                <g
+                  key={node.id}
+                  transform={`translate(${node.x - w / 2}, ${node.y - h / 2})`}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
+                  aria-label={`${node.label}: ${node.detail}`}
+                  onClick={() => {
+                    setInteracted(true);
+                    setSelectedStageId(node.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setInteracted(true);
+                      setSelectedStageId(node.id);
+                    }
+                  }}
+                  style={{ cursor: "pointer", outline: "none" }}
                 >
-                  {n.category}
-                </span>
-                <p className="mt-1.5 text-[0.875rem] font-semibold text-fg">{n.label}</p>
-                <p className="mt-1 text-[0.8rem] leading-relaxed text-muted">{n.detail}</p>
-              </div>
-              <button
-                onClick={() => setSelected(null)}
-                aria-label="Fechar detalhe"
-                className="shrink-0 rounded-lg p-1.5 text-muted transition-colors hover:bg-white/5 hover:text-fg"
-              >
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                  <path d="M1 1l12 12M13 1L1 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </button>
-            </div>
-            <p className="mt-2 text-[0.8rem] leading-relaxed text-brand-light">
-              <span className="font-medium">ONZE: </span>
-              {n.onze}
-            </p>
-          </div>
-        );
-      })()}
+                  <rect
+                    width={w}
+                    height={h}
+                    rx="12"
+                    fill={isSelected ? "#191922" : "#101015"}
+                    stroke={
+                      isSelected
+                        ? "#c4a2fb"
+                        : isInScenario
+                          ? "rgba(168, 85, 247, 0.45)"
+                          : "rgba(255, 255, 255, 0.1)"
+                    }
+                    strokeWidth={isSelected ? 1.5 : 1}
+                    style={{ transition: "fill 200ms, stroke 200ms" }}
+                  />
+                  <circle
+                    cx="14"
+                    cy="24"
+                    r="3.5"
+                    fill={isSelected ? "#c4a2fb" : isInScenario ? "#a855f7" : "#8f8f99"}
+                  />
+                  <text
+                    x="25"
+                    y="21"
+                    fill={isSelected ? "#fafafc" : isInScenario ? "#e4e4e7" : "#a1a1aa"}
+                    fontSize="11.5"
+                    fontWeight="600"
+                    fontFamily="var(--font-display)"
+                  >
+                    {node.shortLabel}
+                  </text>
+                  <text
+                    x="25"
+                    y="35"
+                    fill={isSelected ? "#c4a2fb" : "#8f8f99"}
+                    fontSize="9"
+                    fontFamily="var(--font-mono)"
+                  >
+                    {node.layer.toUpperCase()}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
 
-      <p className="mt-3 text-center text-[0.6875rem] leading-relaxed text-muted-dim">
-        Navegue entre os nós com mouse ou Tab · Enter para selecionar
-      </p>
-    </div>
+          {/* Quick mobile / keyboard pills */}
+          <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
+            <span className="font-mono text-[0.6875rem] text-muted-dim">
+              Clique em qualquer estágio para inspecionar a atuação ONZE
+            </span>
+            <span className="font-mono text-[0.6875rem] text-brand-light">
+              Estágio ativo: {stage.shortLabel}
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Strategic Inspection Panel */}
+        <div
+          className="flex flex-col justify-between bg-ink/55 p-5 sm:p-6"
+          role="region"
+          aria-live="polite"
+          aria-label={`Inspeção estratégica: ${stage.label}`}
+        >
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/35 bg-brand/12 px-2.5 py-0.5 font-mono text-[0.625rem] font-medium tracking-[0.12em] text-brand-light uppercase">
+                {stage.layer}
+              </span>
+              <span className="font-mono text-[0.6875rem] text-muted-dim">
+                {scenario.label}
+              </span>
+            </div>
+
+            <h2 className="mt-3.5 font-display text-lg font-semibold tracking-[-0.02em] text-fg">
+              {stage.label}
+            </h2>
+
+            <p className="mt-2 text-[0.8125rem] leading-relaxed text-muted">
+              {stage.detail}
+            </p>
+
+            <div className="mt-4 rounded-xl border border-brand/25 bg-brand/[0.07] p-3.5">
+              <p className="font-mono text-[0.625rem] tracking-[0.14em] text-brand-light uppercase">
+                Decisão ONZE
+              </p>
+              <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-fg/95">
+                {stage.onzeAction}
+              </p>
+            </div>
+
+            <div className="mt-4">
+              <p className="font-mono text-[0.625rem] tracking-[0.14em] text-muted-dim uppercase">
+                Sinais monitorados
+              </p>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {stage.signals.map((sig) => (
+                  <li
+                    key={sig}
+                    className="rounded-full border border-line bg-surface/80 px-2.5 py-1 text-[0.6875rem] text-muted"
+                  >
+                    {sig}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Conceptual Allocation Distribution */}
+          <div className="mt-5 border-t border-line pt-4">
+            <p className="font-mono text-[0.625rem] tracking-[0.14em] text-muted-dim uppercase">
+              Foco do cenário · {scenario.label}
+            </p>
+            <p className="mt-1 text-[0.75rem] leading-relaxed text-muted">
+              {scenario.objective}
+            </p>
+            <div className="mt-3 space-y-2">
+              {scenario.allocation.map((row) => (
+                <div key={row.label}>
+                  <div className="flex items-center justify-between text-[0.6875rem]">
+                    <span className="text-muted">{row.label}</span>
+                    <span className="font-mono text-brand-light tabular-nums">{row.share}%</span>
+                  </div>
+                  <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-brand to-brand-light transition-[width] duration-300"
+                      style={{ width: `${row.share}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </SpotlightCard>
   );
 }

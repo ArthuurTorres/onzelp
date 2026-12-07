@@ -11,9 +11,9 @@ export function FaqSection() {
   return (
     <section id="faq" className="relative py-20 md:py-28" aria-labelledby="faq-title">
       <div className="shell">
-        <div className="grid gap-12 lg:grid-cols-[0.7fr_1.3fr] lg:gap-24">
+        <div className="grid gap-12 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
           <Reveal>
-            <div>
+            <div className="lg:sticky lg:top-28">
               <p className="eyebrow">Dúvidas frequentes</p>
               <h2
                 id="faq-title"
@@ -29,7 +29,7 @@ export function FaqSection() {
             </div>
           </Reveal>
 
-          <div className="border-t border-line">
+          <div className="space-y-2.5">
             {faq.map((item, index) => {
               const isOpen = open === index;
               const buttonId = `faq-trigger-${index}`;
@@ -37,7 +37,13 @@ export function FaqSection() {
 
               return (
                 <Reveal key={item.question} delay={index * 40}>
-                  <div className="border-b border-line">
+                  <div
+                    className={`rounded-2xl border transition-[border-color,background-color] duration-250 ${
+                      isOpen
+                        ? "border-brand/35 bg-surface/80"
+                        : "border-line bg-surface/35 hover:border-line-strong hover:bg-surface/55"
+                    }`}
+                  >
                     <h3>
                       <button
                         id={buttonId}
@@ -45,13 +51,18 @@ export function FaqSection() {
                         aria-expanded={isOpen}
                         aria-controls={answerId}
                         onClick={() => setOpen(isOpen ? null : index)}
-                        className="flex w-full items-center justify-between gap-6 py-5 text-left font-display text-[0.9375rem] font-medium tracking-[-0.015em] text-fg transition-colors hover:text-brand-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+                        className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4.5 text-left font-display text-[0.9375rem] font-medium tracking-[-0.015em] text-fg transition-colors hover:text-brand-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright sm:px-6"
                       >
-                        <span>{item.question}</span>
+                        <span className="flex items-baseline gap-3.5">
+                          <span className="font-mono text-[0.6875rem] text-brand-light/80">
+                            0{index + 1}
+                          </span>
+                          <span>{item.question}</span>
+                        </span>
                         <span
                           aria-hidden="true"
                           className={`grid size-7 shrink-0 place-items-center rounded-full border border-line text-muted transition-transform duration-300 ${
-                            isOpen ? "rotate-45 border-brand/40 bg-brand/15 text-brand-light" : ""
+                            isOpen ? "rotate-45 border-brand/45 bg-brand/15 text-brand-light" : ""
                           }`}
                         >
                           <PlusIcon size={15} />
@@ -63,7 +74,7 @@ export function FaqSection() {
                       role="region"
                       aria-labelledby={buttonId}
                       hidden={!isOpen}
-                      className="max-w-2xl pb-5 pr-10 text-[0.8125rem] leading-relaxed text-muted"
+                      className="max-w-2xl px-5 pb-5 pl-12 text-[0.8125rem] leading-relaxed text-muted sm:px-6 sm:pl-14"
                     >
                       {item.answer}
                     </div>
